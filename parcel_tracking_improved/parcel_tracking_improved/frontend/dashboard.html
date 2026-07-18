@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParcelScan — Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface2: #1a1a26;
+            --border: rgba(255,255,255,0.07);
+            --accent: #f0c040;
+            --accent2: #e07b39;
+            --accent3: #5b8fff;
+            --text: #f0eff5;
+            --muted: #7a7a99;
+            --success: #3ddc84;
+            --danger: #ff5f5f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px 16px 60px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -40%;
+            left: -20%;
+            width: 80vw;
+            height: 80vw;
+            background: radial-gradient(circle, rgba(240,192,64,0.05) 0%, transparent 65%);
+            animation: pulse 8s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -30%;
+            right: -20%;
+            width: 70vw;
+            height: 70vw;
+            background: radial-gradient(circle, rgba(91,143,255,0.06) 0%, transparent 65%);
+            animation: pulse 10s ease-in-out infinite reverse;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes countUp {
+            from { opacity: 0; transform: scale(0.8); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        /* HEADER */
+        .header {
+            max-width: 900px;
+            margin: 0 auto 28px;
+            position: relative;
+            z-index: 1;
+            animation: fadeDown 0.6s ease both;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 0 24px rgba(240,192,64,0.35);
+            flex-shrink: 0;
+        }
+
+        .logo-col { display: flex; flex-direction: column; }
+
+        .logo-text {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+
+        .logo-sub {
+            font-size: 0.72rem;
+            color: var(--muted);
+            letter-spacing: 0.5px;
+            margin-top: 3px;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-decoration: none;
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+            font-family: 'Syne', sans-serif;
+        }
+
+        .back-btn:hover {
+            color: var(--accent);
+            border-color: rgba(240,192,64,0.3);
+            background: rgba(240,192,64,0.05);
+        }
+
+        /* STATS ROW */
+        .stats-row {
+            max-width: 900px;
+            margin: 0 auto 24px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            position: relative;
+            z-index: 1;
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            opacity: 0.6;
+        }
+
+        .stat-label {
+            font-size: 0.68rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'Syne', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent);
+            line-height: 1;
+            animation: countUp 0.5s ease 0.3s both;
+        }
+
+        .stat-icon {
+            position: absolute;
+            top: 16px; right: 16px;
+            font-size: 1.4rem;
+            opacity: 0.3;
+        }
+
+        /* MAIN CARD */
+        .main-card {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            overflow: hidden;
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 32px 80px rgba(0,0,0,0.4);
+            animation: fadeUp 0.6s ease 0.2s both;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .live-dot {
+            width: 7px; height: 7px;
+            background: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+            animation: blink 2s ease infinite;
+        }
+
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            transition: all 0.2s;
+        }
+
+        .search-box:focus-within {
+            border-color: rgba(240,192,64,0.4);
+            box-shadow: 0 0 0 3px rgba(240,192,64,0.06);
+        }
+
+        .search-box input {
+            background: none;
+            border: none;
+            outline: none;
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.82rem;
+            width: 180px;
+        }
+
+        .search-box input::placeholder { color: var(--muted); }
+
+        /* TABLE */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead th {
+            padding: 14px 24px;
+            text-align: left;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            text-transform: uppercase;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface2);
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: all 0.15s;
+            animation: fadeUp 0.4s ease both;
+        }
+
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody tr:hover {
+            background: rgba(255,255,255,0.025);
+        }
+
+        tbody td {
+            padding: 16px 24px;
+            font-size: 0.85rem;
+            vertical-align: middle;
+        }
+
+        .rank-cell {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--muted);
+            width: 48px;
+        }
+
+        .rank-1 { color: var(--accent); }
+        .rank-2 { color: #c0c0c0; }
+        .rank-3 { color: #cd7f32; }
+
+        .office-cell {
+            font-family: 'Syne', sans-serif;
+            font-weight: 600;
+            font-size: 0.88rem;
+            color: var(--text);
+        }
+
+        .location-cell {
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .count-cell {
+            text-align: right;
+        }
+
+        .count-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(240,192,64,0.1);
+            border: 1px solid rgba(240,192,64,0.2);
+            color: var(--accent);
+            border-radius: 8px;
+            padding: 5px 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .bar-cell { width: 140px; }
+
+        .bar-wrap {
+            background: var(--surface2);
+            border-radius: 4px;
+            height: 6px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            border-radius: 4px;
+            transition: width 0.8s ease;
+        }
+
+        /* EMPTY STATE */
+        .empty-state {
+            padding: 60px 24px;
+            text-align: center;
+            display: none;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            opacity: 0.4;
+        }
+
+        .empty-state h3 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .empty-state p {
+            font-size: 0.8rem;
+            color: var(--muted);
+            opacity: 0.6;
+        }
+
+        /* LOADING */
+        .loading-state {
+            padding: 60px 24px;
+            text-align: center;
+        }
+
+        .spinner {
+            width: 36px; height: 36px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 14px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-state p {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+        @media (max-width: 600px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .bar-cell { display: none; }
+            .search-box input { width: 120px; }
+            thead th, tbody td { padding: 12px 14px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div class="logo-row">
+        <div class="logo-icon">📦</div>
+        <div class="logo-col">
+            <div class="logo-text">ParcelScan</div>
+            <div class="logo-sub">Distribution Dashboard</div>
+        </div>
+    </div>
+    <a class="back-btn" href="http://127.0.0.1:5000">
+        ← Back to Scanner
+    </a>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-label">Total Parcels</div>
+        <div class="stat-value" id="stat-total">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏤</div>
+        <div class="stat-label">Post Offices</div>
+        <div class="stat-value" id="stat-offices">—</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-label">Top Office</div>
+        <div class="stat-value" id="stat-top" style="font-size:1rem; padding-top:4px;">—</div>
+    </div>
+</div>
+
+<!-- MAIN TABLE CARD -->
+<div class="main-card">
+    <div class="card-header">
+        <div class="card-title">
+            <div class="live-dot"></div>
+            Parcel Distribution
+        </div>
+        <div class="search-box">
+            <span style="color:var(--muted);font-size:0.85rem;">🔍</span>
+            <input type="text" id="searchInput" placeholder="Search office..." oninput="filterTable()">
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <!-- LOADING -->
+        <div class="loading-state" id="loadingState">
+            <div class="spinner"></div>
+            <p>Loading parcel data...</p>
+        </div>
+
+        <!-- EMPTY -->
+        <div class="empty-state" id="emptyState">
+            <div class="empty-icon">📭</div>
+            <h3>No parcels scanned yet</h3>
+            <p>Go scan some parcel labels to see data here</p>
+        </div>
+
+        <!-- TABLE -->
+        <table id="parcelTable" style="display:none;">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Post Office</th>
+                    <th>Location</th>
+                    <th class="bar-cell"></th>
+                    <th style="text-align:right;">Parcels</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+let allData = [];
+
+async function loadData() {
+    try {
+        const res = await fetch('http://127.0.0.1:5000/parcel-count');
+        const data = await res.json();
+        allData = data.sort((a, b) => b.count - a.count);
+        renderAll();
+    } catch (e) {
+        document.getElementById('loadingState').innerHTML =
+            '<div style="padding:60px 24px;text-align:center;color:var(--danger);font-size:0.85rem;">⚠️ Cannot connect to server. Make sure server.py is running.</div>';
+    }
+}
+
+function renderAll() {
+    document.getElementById('loadingState').style.display = 'none';
+
+    if (allData.length === 0) {
+        document.getElementById('emptyState').style.display = 'block';
+        document.getElementById('parcelTable').style.display = 'none';
+        document.getElementById('stat-total').textContent = '0';
+        document.getElementById('stat-offices').textContent = '0';
+        document.getElementById('stat-top').textContent = '—';
+        return;
+    }
+
+    const total = allData.reduce((s, r) => s + r.count, 0);
+    const top = allData[0];
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-offices').textContent = allData.length;
+    document.getElementById('stat-top').textContent = top.office;
+
+    document.getElementById('parcelTable').style.display = 'table';
+    renderTable(allData);
+}
+
+function renderTable(data) {
+    const max = data.length > 0 ? data[0].count : 1;
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+
+    data.forEach((row, i) => {
+        const rank = allData.indexOf(row) + 1;
+        const pct = Math.round((row.count / max) * 100);
+        const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : '';
+        const delay = i * 0.05;
+
+        const tr = document.createElement('tr');
+        tr.style.animationDelay = `${delay}s`;
+        tr.innerHTML = `
+            <td class="rank-cell ${rankClass}">${rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '#' + rank}</td>
+            <td class="office-cell">${row.office || '—'}</td>
+            <td class="location-cell">${[row.subdist, row.district, row.state].filter(Boolean).join(', ') || '—'}</td>
+            <td class="bar-cell">
+                <div class="bar-wrap">
+                    <div class="bar-fill" style="width:${pct}%"></div>
+                </div>
+            </td>
+            <td class="count-cell">
+                <span class="count-badge">📦 ${row.count}</span>
+            </td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function filterTable() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const filtered = allData.filter(r =>
+        (r.office || '').toLowerCase().includes(q) ||
+        (r.district || '').toLowerCase().includes(q) ||
+        (r.state || '').toLowerCase().includes(q) ||
+        (r.subdist || '').toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+        document.getElementById('tableBody').innerHTML = `
+            <tr><td colspan="5" style="text-align:center;padding:40px;color:var(--muted);font-size:0.82rem;">
+                No results for "${document.getElementById('searchInput').value}"
+            </td></tr>`;
+    } else {
+        renderTable(filtered);
+    }
+}
+
+loadData();
+// Auto-refresh every 30 seconds
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>

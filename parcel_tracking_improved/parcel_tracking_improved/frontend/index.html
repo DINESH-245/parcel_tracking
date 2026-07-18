@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ParcelScan — Smart Label Reader</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #12121a;
+            --surface2: #1a1a26;
+            --border: rgba(255,255,255,0.07);
+            --accent: #f0c040;
+            --accent2: #e07b39;
+            --accent3: #5b8fff;
+            --text: #f0eff5;
+            --muted: #7a7a99;
+            --success: #3ddc84;
+            --danger: #ff5f5f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 24px 16px 60px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -40%; left: -20%;
+            width: 80vw; height: 80vw;
+            background: radial-gradient(circle, rgba(240,192,64,0.06) 0%, transparent 65%);
+            animation: pulse 8s ease-in-out infinite;
+            pointer-events: none; z-index: 0;
+        }
+        body::after {
+            content: '';
+            position: fixed;
+            bottom: -30%; right: -20%;
+            width: 70vw; height: 70vw;
+            background: radial-gradient(circle, rgba(91,143,255,0.07) 0%, transparent 65%);
+            animation: pulse 10s ease-in-out infinite reverse;
+            pointer-events: none; z-index: 0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+
+        .header {
+            width: 100%; max-width: 520px;
+            text-align: center;
+            padding: 20px 0 28px;
+            position: relative; z-index: 1;
+            animation: fadeDown 0.6s ease both;
+        }
+
+        .logo-row {
+            display: flex; align-items: center;
+            justify-content: center; gap: 12px;
+            margin-bottom: 8px;
+        }
+
+        .logo-icon {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 0 24px rgba(240,192,64,0.35);
+        }
+
+        .logo-text {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.7rem; font-weight: 800; letter-spacing: -0.5px;
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline { font-size: 0.82rem; color: var(--muted); letter-spacing: 0.5px; font-weight: 300; }
+
+        .card {
+            width: 100%; max-width: 520px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px; overflow: hidden;
+            position: relative; z-index: 1;
+            box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.04);
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+
+        .tabs {
+            display: flex; background: var(--surface2);
+            padding: 6px; gap: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab {
+            flex: 1; padding: 10px; border: none;
+            background: transparent; color: var(--muted);
+            font-family: 'Syne', sans-serif; font-size: 0.82rem;
+            font-weight: 600; letter-spacing: 0.3px;
+            cursor: pointer; border-radius: 10px; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        .tab.active { background: var(--surface); color: var(--accent); box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+        .tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.04); }
+
+        .panel { display: none; padding: 20px; }
+        .panel.active { display: block; }
+
+        .drop-zone {
+            border: 1.5px dashed rgba(240,192,64,0.3);
+            border-radius: 16px; padding: 36px 20px;
+            text-align: center; cursor: pointer;
+            transition: all 0.25s;
+            background: rgba(240,192,64,0.03);
+            position: relative; overflow: hidden;
+        }
+
+        .drop-zone::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(240,192,64,0.07) 0%, transparent 70%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+
+        .drop-zone:hover::before, .drop-zone.dragover::before { opacity: 1; }
+        .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); transform: scale(1.005); }
+
+        .drop-icon {
+            width: 56px; height: 56px;
+            background: linear-gradient(135deg, rgba(240,192,64,0.15), rgba(224,123,57,0.15));
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem; margin: 0 auto 14px;
+            border: 1px solid rgba(240,192,64,0.2);
+        }
+
+        .drop-zone h3 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+        .drop-zone p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+        .drop-zone span { color: var(--accent); font-weight: 500; }
+
+        #fileInput { display: none; }
+
+        #preview-wrap {
+            display: none; margin-top: 14px;
+            border-radius: 14px; overflow: hidden;
+            position: relative; border: 1px solid var(--border);
+        }
+
+        #preview-wrap img { width: 100%; max-height: 200px; object-fit: cover; display: block; }
+
+        .remove-btn {
+            position: absolute; top: 8px; right: 8px;
+            background: rgba(0,0,0,0.7); color: white;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 50%; width: 28px; height: 28px;
+            cursor: pointer; font-size: 0.75rem;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(8px); transition: all 0.2s;
+        }
+        .remove-btn:hover { background: rgba(255,95,95,0.8); }
+
+        #camera-stream {
+            width: 100%; border-radius: 14px; background: #000;
+            max-height: 240px; object-fit: cover; border: 1px solid var(--border);
+        }
+
+        #canvas-snap { display: none; }
+
+        .cam-controls { display: flex; gap: 8px; margin-top: 10px; }
+
+        .btn {
+            width: 100%; padding: 15px; border: none;
+            border-radius: 14px;
+            font-family: 'Syne', sans-serif; font-size: 0.9rem;
+            font-weight: 700; letter-spacing: 0.3px;
+            cursor: pointer; transition: all 0.2s; margin-top: 12px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            position: relative; overflow: hidden;
+        }
+
+        .btn::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.2s;
+        }
+        .btn:hover::after { opacity: 1; }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+            color: #0a0a0f;
+            box-shadow: 0 4px 20px rgba(240,192,64,0.25);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(240,192,64,0.4); }
+        .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); flex: 1; margin-top: 0; }
+        .btn-secondary:hover { border-color: rgba(255,255,255,0.15); }
+
+        .btn-danger { background: rgba(255,95,95,0.12); color: var(--danger); border: 1px solid rgba(255,95,95,0.2); flex: 1; margin-top: 0; }
+        .btn-danger:hover { background: rgba(255,95,95,0.2); }
+
+        .loading { display: none; padding: 28px 20px; text-align: center; }
+
+        .scan-animation { width: 64px; height: 64px; margin: 0 auto 16px; position: relative; }
+
+        .scan-ring {
+            position: absolute; inset: 0; border-radius: 50%;
+            border: 2px solid transparent;
+            border-top-color: var(--accent);
+            animation: spin 1s linear infinite;
+        }
+        .scan-ring:nth-child(2) { inset: 8px; border-top-color: var(--accent2); animation-duration: 0.7s; animation-direction: reverse; }
+        .scan-ring:nth-child(3) { inset: 16px; border-top-color: var(--accent3); animation-duration: 1.3s; }
+
+        .scan-dot {
+            position: absolute; inset: 26px;
+            background: var(--accent); border-radius: 50%;
+            animation: blink 1s ease infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        .loading-text { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+        .loading-sub { font-size: 0.75rem; color: var(--muted); }
+
+        .error-msg {
+            background: rgba(255,95,95,0.08);
+            border: 1px solid rgba(255,95,95,0.2);
+            color: var(--danger); border-radius: 12px;
+            padding: 12px 16px; font-size: 0.84rem;
+            margin: 12px 20px; display: none;
+        }
+
+        .result-box {
+            display: none; margin: 0;
+            border-top: 1px solid var(--border);
+            animation: fadeUp 0.4s ease both;
+        }
+
+        .result-header {
+            display: flex; align-items: center; gap: 8px;
+            padding: 16px 20px 12px;
+        }
+
+        .result-header-dot {
+            width: 8px; height: 8px;
+            background: var(--success); border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+            animation: blink 2s ease infinite;
+        }
+
+        .result-header span {
+            font-family: 'Syne', sans-serif; font-size: 0.72rem;
+            font-weight: 700; letter-spacing: 1.5px;
+            color: var(--muted); text-transform: uppercase;
+        }
+
+        .fields { padding: 0 12px 16px; display: grid; gap: 6px; }
+
+        .field {
+            display: flex; align-items: center; gap: 12px;
+            background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 14px; padding: 14px 16px; transition: all 0.2s;
+        }
+        .field:hover { border-color: rgba(255,255,255,0.12); transform: translateX(2px); }
+
+        .field-icon-wrap {
+            width: 36px; height: 36px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; flex-shrink: 0;
+        }
+
+        .field-icon-wrap.yellow { background: rgba(240,192,64,0.12); border: 1px solid rgba(240,192,64,0.2); }
+        .field-icon-wrap.blue   { background: rgba(91,143,255,0.12); border: 1px solid rgba(91,143,255,0.2); }
+        .field-icon-wrap.orange { background: rgba(224,123,57,0.12); border: 1px solid rgba(224,123,57,0.2); }
+        .field-icon-wrap.green  { background: rgba(61,220,132,0.12); border: 1px solid rgba(61,220,132,0.2); }
+        .field-icon-wrap.purple { background: rgba(180,100,255,0.12); border: 1px solid rgba(180,100,255,0.2); }
+
+        .field-content { flex: 1; min-width: 0; }
+
+        .field-label { font-size: 0.65rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; }
+
+        .field-value {
+            font-family: 'Syne', sans-serif; font-size: 0.92rem;
+            font-weight: 600; color: var(--text);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .field-value.not-found { color: var(--danger); font-weight: 400; font-style: italic; font-family: 'DM Sans', sans-serif; font-size: 0.82rem; }
+        .field-value.address-val { white-space: normal; font-size: 0.84rem; }
+
+        .delivery-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(61,220,132,0.1); border: 1px solid rgba(61,220,132,0.25);
+            color: var(--success); border-radius: 8px; padding: 4px 10px;
+            font-size: 0.78rem; font-weight: 600;
+            font-family: 'DM Sans', sans-serif; white-space: normal;
+        }
+
+        /* MANUAL PIN SECTION */
+        .manual-pin-section {
+            display: none;
+            background: rgba(240,192,64,0.04);
+            border: 1.5px dashed rgba(240,192,64,0.35);
+            border-radius: 14px;
+            padding: 16px;
+            margin: 0 12px 16px;
+        }
+
+        .manual-pin-section h4 {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.82rem; font-weight: 700;
+            color: var(--accent); margin-bottom: 5px;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        .manual-pin-section p {
+            font-size: 0.75rem; color: var(--muted);
+            margin-bottom: 12px; line-height: 1.5;
+        }
+
+        .pin-input-row { display: flex; gap: 8px; align-items: center; }
+
+        .pin-input-row input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 11px 14px;
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            font-size: 1.1rem; font-weight: 700;
+            letter-spacing: 4px; outline: none;
+            transition: all 0.2s; text-align: center;
+        }
+
+        .pin-input-row input:focus {
+            border-color: rgba(240,192,64,0.5);
+            box-shadow: 0 0 0 3px rgba(240,192,64,0.08);
+        }
+
+        .pin-input-row input::placeholder {
+            letter-spacing: 1px; font-size: 0.78rem;
+            color: var(--muted); font-weight: 400;
+        }
+
+        .pin-lookup-btn {
+            padding: 11px 16px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            color: #0a0a0f; border: none; border-radius: 10px;
+            font-family: 'Syne', sans-serif; font-size: 0.8rem;
+            font-weight: 700; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+
+        .pin-lookup-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(240,192,64,0.35); }
+        .pin-lookup-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .pin-error { font-size: 0.74rem; color: var(--danger); margin-top: 8px; min-height: 18px; }
+
+        .pin-success { font-size: 0.74rem; color: var(--success); margin-top: 8px; }
+
+        /* RAW TEXT */
+        .raw-section { padding: 0 12px 16px; }
+
+        .raw-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border); border-radius: 10px;
+            cursor: pointer; font-size: 0.75rem;
+            color: var(--muted); transition: all 0.2s; font-weight: 500;
+        }
+        .raw-toggle:hover { color: var(--text); border-color: rgba(255,255,255,0.12); }
+
+        .raw-box {
+            display: none;
+            background: #0d0d14; border: 1px solid var(--border);
+            border-top: none; border-radius: 0 0 10px 10px;
+            padding: 12px 14px;
+            font-family: 'Courier New', monospace; font-size: 0.74rem;
+            color: #8899cc; white-space: pre-wrap;
+            max-height: 140px; overflow-y: auto; line-height: 1.6;
+        }
+
+        .footer {
+            margin-top: 12px; padding: 14px 20px;
+            border-top: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .dashboard-link {
+            display: inline-flex; align-items: center; gap: 8px;
+            color: var(--muted); font-size: 0.8rem; font-weight: 500;
+            text-decoration: none; padding: 8px 16px;
+            border-radius: 10px; border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .dashboard-link:hover { color: var(--accent); border-color: rgba(240,192,64,0.3); background: rgba(240,192,64,0.05); }
+
+        @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeUp   { from { opacity: 0; transform: translateY(16px);  } to { opacity: 1; transform: translateY(0); } }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+    </style>
+</head>
+
+<body>
+
+<div class="header">
+    <div class="logo-row">
+        <div class="logo-icon">📦</div>
+        <div class="logo-text">ParcelScan</div>
+    </div>
+    <p class="tagline">AI-powered handwritten label reader</p>
+</div>
+
+<div class="card">
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('upload')">⬆ Upload Image</button>
+        <button class="tab" onclick="switchTab('camera')">📷 Camera</button>
+    </div>
+
+    <!-- UPLOAD PANEL -->
+    <div id="tab-upload" class="panel active">
+        <div class="drop-zone" id="dropZone"
+             onclick="document.getElementById('fileInput').click()"
+             ondragover="handleDragOver(event)"
+             ondrop="handleDrop(event)"
+             ondragleave="handleDragLeave(event)">
+            <div class="drop-icon">🖼️</div>
+            <h3>Drop your parcel image here</h3>
+            <p>or <span>tap to browse</span> your files<br>
+            <span style="color:#555;font-size:0.72rem;">JPG · PNG · JPEG</span></p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" onchange="previewFile(this)">
+
+        <div id="preview-wrap">
+            <img id="preview-img" src="" alt="Preview">
+            <button class="remove-btn" onclick="clearFile()">✕</button>
+        </div>
+
+        <button class="btn btn-primary" id="scanBtn" onclick="scan('upload')" disabled>
+            🔍 &nbsp;Scan Parcel Label
+        </button>
+    </div>
+
+    <!-- CAMERA PANEL -->
+    <div id="tab-camera" class="panel">
+        <video id="camera-stream" autoplay playsinline></video>
+        <canvas id="canvas-snap"></canvas>
+
+        <div class="cam-controls">
+            <button class="btn btn-secondary" onclick="startCamera()">▶ Start</button>
+            <button class="btn btn-danger" onclick="stopCamera()">■ Stop</button>
+        </div>
+
+        <button class="btn btn-primary" id="snapBtn" onclick="snapAndScan()" disabled>
+            📸 &nbsp;Capture & Scan
+        </button>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading" id="loading">
+        <div class="scan-animation">
+            <div class="scan-ring"></div>
+            <div class="scan-ring"></div>
+            <div class="scan-ring"></div>
+            <div class="scan-dot"></div>
+        </div>
+        <div class="loading-text">Reading label...</div>
+        <div class="loading-sub">AI is analyzing your handwriting</div>
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-msg" id="errorMsg"></div>
+
+    <!-- RESULT -->
+    <div class="result-box" id="resultBox">
+        <div class="result-header">
+            <div class="result-header-dot"></div>
+            <span>Extracted Details</span>
+        </div>
+
+        <div class="fields">
+            <div class="field">
+                <div class="field-icon-wrap yellow">👤</div>
+                <div class="field-content">
+                    <div class="field-label">Recipient Name</div>
+                    <div class="field-value" id="res-name">—</div>
+                </div>
+            </div>
+            <div class="field">
+                <div class="field-icon-wrap blue">📞</div>
+                <div class="field-content">
+                    <div class="field-label">Phone Number</div>
+                    <div class="field-value" id="res-phone">—</div>
+                </div>
+            </div>
+            <div class="field">
+                <div class="field-icon-wrap orange">📍</div>
+                <div class="field-content">
+                    <div class="field-label">PIN Code</div>
+                    <div class="field-value" id="res-pin">—</div>
+                </div>
+            </div>
+            <div class="field">
+                <div class="field-icon-wrap purple">🏠</div>
+                <div class="field-content">
+                    <div class="field-label">Address</div>
+                    <div class="field-value address-val" id="res-address">—</div>
+                </div>
+            </div>
+            <div class="field">
+                <div class="field-icon-wrap green">🏤</div>
+                <div class="field-content">
+                    <div class="field-label">Delivery Center</div>
+                    <div class="field-value" id="res-delivery">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MANUAL PIN ENTRY — shown only when PIN not found -->
+        <div class="manual-pin-section" id="manual-pin-section">
+            <h4>📍 PIN Code Not Found</h4>
+            <p>The PIN code could not be read from the label.<br>
+            Enter it manually below to find the delivery center.</p>
+            <div class="pin-input-row">
+                <input
+                    type="number"
+                    id="manual-pin-input"
+                    placeholder="Enter 6-digit PIN"
+                    maxlength="6"
+                    oninput="this.value = this.value.slice(0, 6)"
+                    onkeydown="if(event.key==='Enter') lookupManualPin()"
+                >
+                <button class="pin-lookup-btn" id="manual-pin-btn" onclick="lookupManualPin()">
+                    Find Center
+                </button>
+            </div>
+            <div class="pin-error" id="manual-pin-error"></div>
+        </div>
+
+        <div class="raw-section">
+            <div class="raw-toggle" onclick="toggleRaw()">
+                <span>🔤 Show raw OCR text</span>
+                <span id="raw-arrow">▾</span>
+            </div>
+            <div class="raw-box" id="rawBox"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <a class="dashboard-link" href="http://127.0.0.1:5000/dashboard">
+            📊 Parcel Counter Dashboard
+        </a>
+    </div>
+</div>
+
+<script>
+let cameraStream = null;
+let capturedBlob = null;
+window.currentScanData = {};
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && tab === 'upload') || (i === 1 && tab === 'camera'));
+    });
+    document.getElementById('tab-upload').classList.toggle('active', tab === 'upload');
+    document.getElementById('tab-camera').classList.toggle('active', tab === 'camera');
+    hideResults();
+    if (tab === 'upload') stopCamera();
+}
+
+function handleDragOver(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.add('dragover');
+}
+function handleDragLeave() {
+    document.getElementById('dropZone').classList.remove('dragover');
+}
+function handleDrop(e) {
+    e.preventDefault();
+    handleDragLeave();
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+        showPreview(file);
+        document.getElementById('scanBtn').disabled = false;
+    }
+}
+
+function previewFile(input) {
+    if (input.files && input.files[0]) {
+        showPreview(input.files[0]);
+        document.getElementById('scanBtn').disabled = false;
+    }
+}
+
+function showPreview(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('preview-img').src = e.target.result;
+        document.getElementById('preview-wrap').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+    hideResults();
+}
+
+function clearFile() {
+    document.getElementById('fileInput').value = '';
+    document.getElementById('preview-wrap').style.display = 'none';
+    document.getElementById('scanBtn').disabled = true;
+    hideResults();
+}
+
+async function startCamera() {
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        document.getElementById('camera-stream').srcObject = cameraStream;
+        document.getElementById('snapBtn').disabled = false;
+    } catch {
+        showError('Camera access denied. Please use Upload instead.');
+    }
+}
+
+function stopCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+    }
+    document.getElementById('snapBtn').disabled = true;
+}
+
+function snapAndScan() {
+    const video = document.getElementById('camera-stream');
+    const canvas = document.getElementById('canvas-snap');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    canvas.toBlob(blob => { capturedBlob = blob; scan('camera'); }, 'image/jpeg', 0.92);
+}
+
+async function scan(mode) {
+    const formData = new FormData();
+    if (mode === 'upload') {
+        const file = document.getElementById('fileInput').files[0];
+        if (!file) { showError('Please select an image first.'); return; }
+        formData.append('image', file);
+    } else {
+        if (!capturedBlob) { showError('Please capture an image first.'); return; }
+        formData.append('image', capturedBlob, 'capture.jpg');
+    }
+
+    hideResults();
+    document.getElementById('loading').style.display = 'block';
+
+    try {
+        const response = await fetch('http://127.0.0.1:5000/upload', { method: 'POST', body: formData });
+        const data = await response.json();
+        document.getElementById('loading').style.display = 'none';
+        if (data.error) { showError(data.error); return; }
+        showResult(data);
+    } catch {
+        document.getElementById('loading').style.display = 'none';
+        showError('Cannot connect to server. Make sure server.py is running.');
+    }
+}
+
+function showResult(data) {
+    const set = (id, val, extraClass = '') => {
+        const el = document.getElementById(id);
+        const notFound = !val || val === 'NOT FOUND';
+        el.textContent = notFound ? 'Not found' : val;
+        el.className = 'field-value' + (extraClass ? ' ' + extraClass : '') + (notFound ? ' not-found' : '');
+    };
+
+    set('res-name', data.name);
+    set('res-phone', data.phone);
+    set('res-pin', data.pincode);
+    set('res-address', data.address, 'address-val');
+
+    const dc = document.getElementById('res-delivery');
+    const pinSection = document.getElementById('manual-pin-section');
+
+    if (data.delivery_center && data.delivery_center !== 'Pincode Not Found') {
+        dc.innerHTML = `<span class="delivery-pill">📬 ${data.delivery_center}</span>`;
+        dc.className = 'field-value';
+        pinSection.style.display = 'none';
+    } else {
+        dc.textContent = 'Not found';
+        dc.className = 'field-value not-found';
+        // Show manual PIN box
+        pinSection.style.display = 'block';
+        document.getElementById('manual-pin-input').value = '';
+        document.getElementById('manual-pin-error').textContent = '';
+    }
+
+    if (data.raw_text) document.getElementById('rawBox').textContent = data.raw_text;
+
+    // Store for manual PIN lookup
+    window.currentScanData = data;
+
+    const rb = document.getElementById('resultBox');
+    rb.style.display = 'block';
+    rb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function lookupManualPin() {
+    const pin = document.getElementById('manual-pin-input').value.trim();
+    const errEl = document.getElementById('manual-pin-error');
+    const btn   = document.getElementById('manual-pin-btn');
+
+    errEl.textContent = '';
+
+    if (pin.length !== 6 || isNaN(pin)) {
+        errEl.textContent = '⚠️ Please enter a valid 6-digit PIN code.';
+        return;
+    }
+
+    btn.textContent = 'Looking up...';
+    btn.disabled = true;
+
+    try {
+        const response = await fetch('http://127.0.0.1:5000/lookup-pin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                pincode: pin,
+                name:    window.currentScanData?.name    || '',
+                phone:   window.currentScanData?.phone   || '',
+                address: window.currentScanData?.address || ''
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.error) {
+            errEl.textContent = '⚠️ ' + data.error;
+        } else {
+            // Update PIN field
+            const pinEl = document.getElementById('res-pin');
+            pinEl.textContent = pin;
+            pinEl.className = 'field-value';
+
+            // Update delivery center
+            const dc = document.getElementById('res-delivery');
+            if (data.delivery_center && data.delivery_center !== 'Pincode Not Found') {
+                dc.innerHTML = `<span class="delivery-pill">📬 ${data.delivery_center}</span>`;
+                dc.className = 'field-value';
+                document.getElementById('manual-pin-section').style.display = 'none';
+            } else {
+                errEl.textContent = '⚠️ PIN not found in database. Please check and try again.';
+            }
+        }
+    } catch {
+        errEl.textContent = '⚠️ Cannot connect to server.';
+    }
+
+    btn.textContent = 'Find Center';
+    btn.disabled = false;
+}
+
+function hideResults() {
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('errorMsg').style.display = 'none';
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('manual-pin-section').style.display = 'none';
+}
+
+function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = '⚠️ ' + msg;
+    el.style.display = 'block';
+}
+
+function toggleRaw() {
+    const box   = document.getElementById('rawBox');
+    const arrow = document.getElementById('raw-arrow');
+    const open  = box.style.display === 'block';
+    box.style.display = open ? 'none' : 'block';
+    arrow.textContent  = open ? '▾' : '▴';
+}
+</script>
+</body>
+</html>

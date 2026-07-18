@@ -1,0 +1,8 @@
+flask
+flask-cors
+easyocr
+pytesseract
+opencv-python
+numpy
+pandas
+Pillow

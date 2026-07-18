@@ -1,0 +1,72 @@
+============================================
+  Smart Parcel Scanner - Setup Guide
+============================================
+
+STEP 1: Install Python packages
+---------------------------------
+Open terminal/command prompt in this folder and run:
+
+    pip install -r requirements.txt
+
+STEP 2: Install Tesseract OCR
+---------------------------------
+Windows:
+  Download from: https://github.com/UB-Mannheim/tesseract/wiki
+  Install to: C:\Program Files\Tesseract-OCR\tesseract.exe
+
+Linux/Ubuntu:
+  sudo apt install tesseract-ocr
+
+Mac:
+  brew install tesseract
+
+STEP 3: Run the server
+---------------------------------
+Open terminal in the "backend" folder:
+
+    cd backend
+    python server.py
+
+The server will start at: http://127.0.0.1:5000
+
+STEP 4: Open the app
+---------------------------------
+Go to: http://127.0.0.1:5000
+(or open frontend/index.html in a browser while server is running)
+
+============================================
+  What's improved in this version
+============================================
+
+ocr_handwritten.py:
+  - Double-pass OCR (preprocessed + original image)
+  - Better upscaling (2x vs 1.5x)
+  - Sharpening filter to bring out pen strokes
+  - Deduplication of results
+  - Sorted by reading order (top to bottom)
+  - Lower confidence threshold (0.2) to catch faint writing
+
+ocr.py:
+  - Auto-detects Tesseract path (Windows/Linux/Mac)
+  - Better scaling for small labels
+  - Preserves inter-word spacing
+
+utils.py:
+  - Smarter name detection (multiple patterns)
+  - OCR digit correction (O→0, l→1, I→1)
+  - Better pincode extraction (avoids phone number digits)
+  - Better address cleanup
+
+server.py:
+  - Smart merge: picks best OCR result by quality score
+  - Returns raw_text for debugging
+  - Safer filename handling
+
+frontend/index.html:
+  - NEW: Camera capture tab (take photo directly)
+  - NEW: Drag & drop image upload
+  - NEW: Image preview before scanning
+  - NEW: Shows raw OCR text for debugging
+  - Cleaner result display with delivery badge
+  - Better error messages
+
